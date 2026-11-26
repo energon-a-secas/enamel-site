@@ -29,7 +29,7 @@
  * one pass over bytes already in memory and gives the preview, the thumbnail
  * and the export the same string, which the exporter passes through untouched.
  */
-import { api, m, failText } from './api.js';
+import { api, convex, isAuthError, failText } from './api.js';
 import { paletteFrom, SAMPLE_SIDE } from './palette.js';
 
 /** C10.1 and the server's own cap in `art.ts`. */
@@ -206,35 +206,15 @@ export function artCaption(info) {
   return `Decoded at ${decoded.width} by ${decoded.height} pixels, drawn at ${drawn.width} by ${drawn.height}.`;
 }
 
-/**
- * The three requests, in order, with the reply of each one checked.
- * `art:getUploadUrl` is the authorisation point and the only one, because the
- * URL it returns is a bearer credential good for an hour.
- */
 export async function uploadArt(templateId, blob) {
-  const granted = await m(api.art.getUploadUrl);
-  if (!granted.ok) return granted;
-
-  let posted;
   try {
-    posted = await fetch(granted.url, {
-      method: 'POST',
-      headers: { 'Content-Type': blob.type },
-      body: blob,
+    return await convex.action(api.art.upload, {
+      templateId, bytes: await blob.arrayBuffer(), contentType: blob.type,
     });
-  } catch (err) {
-    return { ok: false, code: 'upload-failed', message: `The upload did not reach storage: ${err.message}` };
+  } catch (error) {
+    if (isAuthError(error)) return { ok: false, code: 'signed-out', message: 'Sign in to upload art.' };
+    return { ok: false, code: 'upload-failed', message: 'Could not upload the image.' };
   }
-  // memes-site does not check this and turns a refused upload into a JSON parse
-  // error with nothing on screen. C10.5 names it.
-  if (!posted.ok) {
-    return { ok: false, code: 'upload-failed', message: `Storage refused the upload with status ${posted.status}.` };
-  }
-  const body = await posted.json().catch(() => ({}));
-  if (!body.storageId) {
-    return { ok: false, code: 'upload-failed', message: 'Storage accepted the file but named no id for it.' };
-  }
-  return await m(api.art.attach, { templateId, storageId: body.storageId });
 }
 
 /**

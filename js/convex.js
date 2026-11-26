@@ -23,7 +23,7 @@ export const api = {
               mine: "awards:mine", revoke: "awards:revoke" },
   kudos:    { send: "kudos:send", forAward: "kudos:forAward" },
   imports:  { fetchPreview: "imports:fetchPreview", save: "imports:save", remove: "imports:remove" },
-  art:      { getUploadUrl: "art:getUploadUrl", attach: "art:attach" },
+  art:      { upload: "art:upload" },
   ob:       { credentialFor: "ob:credentialFor" },
   auth:     { isAdmin: "auth:isAdmin" },
 };
